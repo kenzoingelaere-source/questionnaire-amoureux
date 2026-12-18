@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc5df">
+<title>Notre petit questionnaire 💗</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#ffd6e8}
+body{display:flex;align-items:center;justify-content:center;min-height:100dvh}
+.app{position:relative;width:min(100vw,56.25vh);height:min(100dvh,177.78vw);max-height:100dvh;aspect-ratio:9/16;background:#ffd6e8;overflow:hidden}
+.page-image{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.answer{position:absolute;left:10%;top:51%;width:80%;height:13%;resize:none;border:2px solid #ec8bb8;border-radius:16px;background:rgba(255,255,255,.94);padding:12px;color:#63324c;font-size:16px;outline:none;box-shadow:0 3px 12px #c95d9160}
+.answer::placeholder{color:#a86a89}
+.controls{position:absolute;left:8%;right:8%;bottom:4%;display:flex;gap:10px;justify-content:center}
+button{border:0;border-radius:999px;padding:13px 20px;font-size:16px;font-weight:700;background:#e96ba5;color:white;box-shadow:0 3px 10px #9d3e6c55}
+button.secondary{background:#fff;color:#c64e87}
+button:active{transform:scale(.97)}
+.hidden{display:none!important}
+.intro-button{position:absolute;left:20%;width:60%;bottom:8%}
+.counter{position:absolute;top:3%;right:5%;padding:7px 12px;border-radius:20px;background:#ffffffd9;color:#a33d70;font-weight:bold;font-size:13px}
+.password-screen{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;color:#69344f}
+.password-screen h2{font-size:25px;margin:0 0 12px}
+.password-screen p{font-size:15px;line-height:1.5}
+.password-screen input{width:85%;max-width:300px;padding:14px;border:2px solid #ed9bc0;border-radius:14px;font-size:18px;text-align:center;outline:none}
+.password-screen button{margin-top:14px}
+.error{color:#bd356f;min-height:22px;font-size:14px}
+.results{position:absolute;inset:0;background:#fff;overflow:auto;padding:28px 20px 34px;color:#63324c}
+.results h2{text-align:center;color:#d64e91}
+.result-card{background:#fff2f8;border:1px solid #f3c1d9;border-radius:14px;padding:13px;margin:12px 0;overflow-wrap:anywhere}
+.result-card strong{display:block;margin-bottom:7px}
+.result-card p{margin:0;white-space:pre-wrap}
+@media(min-width:700px){.app{border-radius:18px;box-shadow:0 10px 40px #9c477355}}
+</style>
+</head>
+<body>
+<main class="app">
+  <img id="slide" class="page-image" src="images/01-accueil.jpeg" alt="Page du questionnaire">
+  <button id="start" class="intro-button">Commencer 💗</button>
+  <div id="counter" class="counter hidden"></div>
+  <textarea id="answer" class="answer hidden" placeholder="Écris ta réponse ici…"></textarea>
+  <div id="controls" class="controls hidden">
+    <button id="back" class="secondary">Retour</button>
+    <button id="next">Suivant 💗</button>
+  </div>
+
+  <section id="passwordScreen" class="password-screen hidden">
+    <h2>Une petite surprise 💗</h2>
+    <p>Entre le mot de passe pour découvrir les réponses.</p>
+    <input id="password" type="password" inputmode="text" placeholder="Code du questionnaire">
+    <div id="adminFields" class="hidden" style="width:100%;margin-top:12px">
+      <p>Connexion privée du propriétaire :</p>
+      <input id="adminEmail" type="email" autocomplete="username" placeholder="Ton e-mail Firebase">
+      <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Mot de passe Firebase" style="margin-top:10px">
+    </div>
+    <button id="unlock">Continuer</button>
+    <div id="error" class="error"></div>
+  </section>
+
+  <section id="results" class="results hidden">
+    <h2>Ses réponses 💗</h2>
+    <div id="resultList"></div>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+// Configuration Firebase du projet NotrePetitUnivers
+const firebaseConfig = {
+  apiKey: "AIzaSyDsm4RU72ZNnU6B7v7RhwLo1Wynuw-NCs8",
+  authDomain: "notrepetitunivers-d55e9.firebaseapp.com",
+  projectId: "notrepetitunivers-d55e9",
+  storageBucket: "notrepetitunivers-d55e9.firebasestorage.app",
+  messagingSenderId: "16027616072",
+  appId: "1:16027616072:web:d82fb291bb29db9f4da97d",
+  measurementId: "G-5Z14XXZZE7"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const responseDoc = db.collection("questionnaires").doc("reponses-partenaire-2026");
+
+const slides = ["images/02-question.jpeg","images/03-question.jpeg","images/04-question.jpeg","images/05-question.jpeg","images/06-question.jpeg"];
+const questions = [
+  "Quelle est la chose qui me plaît le plus chez toi ?",
+  "Quel est le surnom que tu me donnes et que je préfère ?",
+  "Quels sont les deux moments que je préfère dans la journée ?",
+  "Comment je veux que nos enfants soient plus tard ?",
+  "Quelle est la chose qui te plaît le plus chez moi ?"
+];
+let answers = Array(slides.length).fill("");
+let index = 0;
+let authReady = auth.signInAnonymously().catch(err => console.error("Connexion visiteur impossible :", err));
+const slide=document.getElementById("slide"), start=document.getElementById("start"), answer=document.getElementById("answer"), controls=document.getElementById("controls"), back=document.getElementById("back"), next=document.getElementById("next"), counter=document.getElementById("counter"), passwordScreen=document.getElementById("passwordScreen"), results=document.getElementById("results");
+let saveTimer;
+async function saveAnswers(){
+  try {
+    await authReady;
+    await responseDoc.set({answers: answers, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
+  } catch(err) { console.error(err); document.getElementById("error").textContent="Enregistrement impossible. Vérifie la connexion internet."; }
+}
+function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveAnswers,500);}
+function showQuestion(){slide.src=slides[index];answer.value=answers[index]||"";answer.classList.remove("hidden");controls.classList.remove("hidden");counter.classList.remove("hidden");counter.textContent=`${index+1} / ${slides.length}`;back.classList.toggle("hidden",index===0);next.textContent=index===slides.length-1?"Terminer 💌":"Suivant 💗";}
+start.addEventListener("click",()=>{start.classList.add("hidden");showQuestion();});
+answer.addEventListener("input",()=>{answers[index]=answer.value;queueSave();});
+back.addEventListener("click",()=>{answers[index]=answer.value;queueSave();if(index>0){index--;showQuestion();}});
+next.addEventListener("click",async()=>{answers[index]=answer.value;await saveAnswers();if(index<slides.length-1){index++;showQuestion();return;}slide.classList.add("hidden");answer.classList.add("hidden");controls.classList.add("hidden");counter.classList.add("hidden");passwordScreen.classList.remove("hidden");});
+document.getElementById("unlock").addEventListener("click",async()=>{
+ const error=document.getElementById("error");
+ if(document.getElementById("password").value!=="24.04.26"){error.textContent="Code incorrect.";return;}
+ const fields=document.getElementById("adminFields");
+ if(fields.classList.contains("hidden")){fields.classList.remove("hidden");error.textContent="Entre tes identifiants Firebase pour lire les réponses.";document.getElementById("unlock").textContent="Se connecter";return;}
+ try {
+   const email=document.getElementById("adminEmail").value.trim();
+   const pass=document.getElementById("adminPassword").value;
+   await auth.signInWithEmailAndPassword(email,pass);
+   const snap=await responseDoc.get();
+   const saved=snap.exists?(snap.data().answers||[]):[];
+   passwordScreen.classList.add("hidden");results.classList.remove("hidden");
+   document.getElementById("resultList").innerHTML=questions.map((q,i)=>`<article class="result-card"><strong>${i+1}. ${q}</strong><p></p></article>`).join("");
+   [...document.querySelectorAll(".result-card p")].forEach((p,i)=>p.textContent=(saved[i]||"").trim()||"Aucune réponse.");
+ } catch(err){error.textContent="Connexion impossible : vérifie l’e-mail et le mot de passe Firebase.";console.error(err);}
+});
+document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("unlock").click();});
+</script>
+</body>
+</html>
