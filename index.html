@@ -36,7 +36,7 @@ button:active{transform:scale(.97)}
 </head>
 <body>
 <main class="app">
-  <img id="slide" class="page-image" src="image/01-accueil.jpeg" alt="Page du questionnaire">
+  <img id="slide" class="page-image" src="01-accueil.jpeg" alt="Page du questionnaire">
   <button id="start" class="intro-button">Commencer 💗</button>
   <div id="counter" class="counter hidden"></div>
   <textarea id="answer" class="answer hidden" placeholder="Écris ta réponse ici…"></textarea>
@@ -82,7 +82,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const responseDoc = db.collection("questionnaires").doc("reponses-partenaire-2026");
 
-const slides = ["image/02-question.jpeg","image/03-question.jpeg","image/04-question.jpeg","image/05-question.jpeg","image/06-question.jpeg"];
+const slides = ["02-question.jpeg","03-question.jpeg","04-question.jpeg","05-question.jpeg","06-question.jpeg"];
 const questions = [
   "Quelle est la chose qui me plaît le plus chez toi ?",
   "Quel est le surnom que tu me donnes et que je préfère ?",
